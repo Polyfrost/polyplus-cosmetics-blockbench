@@ -4,7 +4,7 @@ import { isRecord } from '../util/json'
 import { hasProject } from '../util/project'
 import { HOST_VARIABLES } from './autocomplete'
 import type { BundlePart } from './bundle'
-import { ARCHETYPES, Archetype, DEFAULT_LEASH, Interaction, INTERACTION_LABELS, INTERACTIONS, MAX_PET_ROLES, normalizeCosmetic, PetData, PetRoleData, petScaleKept, PetScaleRange, PLAYER_BONES, ROLE_IDS, ROLE_LABELS } from './data'
+import { ARCHETYPES, Archetype, DEFAULT_LEASH, Interaction, INTERACTION_LABELS, INTERACTIONS, MAX_PET_ROLES, normalizeCosmetic, OWNER_SKIN, PetData, PetRoleData, petScaleKept, PetScaleRange, PLAYER_BONES, ROLE_IDS, ROLE_LABELS } from './data'
 import { animationNames } from './dialogs'
 import { addTo, HOST_CONTROLS, HostControl, PANEL_BUTTONS, SETTINGS_SECTIONS } from './registry'
 import { projectLiveness } from './references'
@@ -24,6 +24,7 @@ export const PET_VARIABLES = [
     'pet_interaction',
     'pet_role',
     'pet_interaction_time',
+    'pet_owner_slim',
 ]
 
 export const PET_INTERACTION_VALUES: Record<Interaction, number> = { greet: 1, follow: 2, nap: 3, play: 4, chase: 5 }
@@ -108,7 +109,7 @@ export const petPart: BundlePart = {
     read(manifest, data) {
         if (data.kind !== 'pet') return
         const { archetype, leashRadius, scale, anchor, roles } = manifest
-        data.pet = normalizeCosmetic({ kind: 'pet', pet: { archetype, leashRadius, scale, anchor, interactions: isRecord(manifest.interactions) ? manifest.interactions : {}, roles } }, 'pet').pet
+        data.pet = normalizeCosmetic({ kind: 'pet', pet: { archetype, leashRadius, scale, anchor, ownerSkin: Array.isArray(manifest.requires) && manifest.requires.includes(OWNER_SKIN), interactions: isRecord(manifest.interactions) ? manifest.interactions : {}, roles } }, 'pet').pet
     },
 }
 
@@ -125,6 +126,7 @@ export const PET_CONTROLS: HostControl[] = [
     { name: 'pet_interaction', label: 'With another pet', kinds: ['pet'], options: [{ value: 0, label: 'Nothing' }, ...INTERACTIONS.map((id) => ({ value: PET_INTERACTION_VALUES[id], label: INTERACTION_LABELS[id] }))] },
     { name: 'pet_role', label: 'Its part', kinds: ['pet'], options: ROLE_IDS.map((id, value) => ({ value, label: ROLE_LABELS[id] })) },
     { name: 'pet_interaction_time', label: 'Time together (s)', kinds: ['pet'], min: -1, max: 30, step: 0.5 },
+    { name: 'pet_owner_slim', label: 'Owner has slim arms', kinds: ['pet'], toggle: true },
 ]
 
 function rolesOf(choice: unknown): Array<'a' | 'b'> | undefined {
@@ -192,6 +194,7 @@ export function registerPet(): () => void {
                 value: pet.anchor,
                 condition: (f: any) => f.archetype === 'shoulder',
             },
+            owner_skin: { label: "Wears its owner's skin", type: 'checkbox', value: pet.ownerSkin, description: "Make the texture twice as tall as it is wide. The owner's skin replaces the top half" },
         }
         for (const id of INTERACTIONS) {
             form[`interaction_${id}`] = { label: INTERACTION_LABELS[id], type: 'select', options: ROLE_CHOICES, value: choiceOf(pet.interactions[id]) }
@@ -212,6 +215,7 @@ export function registerPet(): () => void {
                     leashRadius: Number(result.leashRadius) > 0 ? Number(result.leashRadius) : next.pet.leashRadius,
                     scale: Number(result.scale) > 0 ? petScaleKept(Number(result.scale), range) : next.pet.scale,
                     anchor: archetype === 'shoulder' ? String(result.anchor ?? '') : '',
+                    ownerSkin: result.owner_skin === true,
                     interactions,
                 }
             },

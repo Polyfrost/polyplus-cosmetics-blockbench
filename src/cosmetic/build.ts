@@ -1,7 +1,7 @@
 import { CosmeticLoad, EngineIssue, issueMessage, loadCosmetic } from '../engine'
 import { isRecord } from '../util/json'
 import { BundleFiles, buildBundle, CosmeticSources, geometryPath, PALETTES } from './bundle'
-import { CosmeticData } from './data'
+import { CosmeticData, OWNER_SKIN } from './data'
 import { missingSlotIssues, texturePathIssues } from './effects'
 import { shadeClashes, toneOverflows } from './indexed'
 
@@ -65,7 +65,7 @@ function engineIssues(load: CosmeticLoad | null, extra: EngineIssue[]): EngineIs
 
 export function buildCosmetic(data: CosmeticData, sources: CosmeticSources, own: EngineIssue[] = [], guessed: ReadonlySet<string> | null = null): BuiltCosmetic {
     const extra = [...own, ...missingSlotIssues(data), ...toneIssues(data), ...shadeIssues(data, sources, guessed), ...modelTextureIssues(data, sources), ...texturePathIssues(data, sources)]
-    const probe = buildBundle(data, sources, [])
+    const probe = buildBundle(data, sources, data.kind === 'pet' && data.pet.ownerSkin ? [OWNER_SKIN] : [])
     const first = loadCosmetic(probe.files, probe.binary)
     const requires = first?.analysis?.requires ?? []
     if (!first || sameList(requires, [])) return { ...probe, requires, load: first, issues: [...extra, ...engineIssues(first, extra)] }
