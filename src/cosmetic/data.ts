@@ -104,11 +104,14 @@ export interface AttachData {
     replaces: string
 }
 
+export const OWNER_SKIN = 'owner_skin'
+
 export interface PetData {
     archetype: Archetype
     leashRadius: number
     scale: number
     anchor: string
+    ownerSkin: boolean
     interactions: Partial<Record<Interaction, Array<'a' | 'b'>>>
     roles: PetRoleData[]
 }
@@ -286,7 +289,7 @@ export function defaultCosmetic(kind: CosmeticKind, id = `new_${kind}`): Cosmeti
         reactions: [],
         palette: defaultPalette(),
         effects: defaultEffects(),
-        pet: { archetype: 'walking', leashRadius: DEFAULT_LEASH, scale: 1, anchor: '', interactions: {}, roles: [] },
+        pet: { archetype: 'walking', leashRadius: DEFAULT_LEASH, scale: 1, anchor: '', ownerSkin: false, interactions: {}, roles: [] },
         emote: { rules: { ...DEFAULT_RULES }, roles: [], requirement: DEFAULT_REQUIREMENT, fallback: '', main: '' },
     }
 }
@@ -436,6 +439,7 @@ function pet(raw: unknown): PetData {
         leashRadius: num(raw.leashRadius, base.leashRadius),
         scale: num(raw.scale, base.scale),
         anchor: text(raw.anchor),
+        ownerSkin: raw.ownerSkin === true,
         interactions,
         roles: list(raw.roles, (item) => {
             const parsed = role(item)
